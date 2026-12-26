@@ -12,6 +12,57 @@ def setp(p,text):
  else:
   r=E.SubElement(p,'{'+W+'}r');E.SubElement(r,'{'+W+'}t').text=text
 
+def assignment_layout(x,parts):
+ # Remove generated QR drawings and their package assets from the assignment.
+ R='http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+ for drawing in list(x.findall('.//w:drawing',ns)):
+  if any(e.get('{'+R+'}embed','').startswith('rIdNir') for e in drawing.iter()):
+   p=drawing
+   while p.tag!='{'+W+'}p':p=p.getparent()
+   p.getparent().remove(p)
+ relpath='word/_rels/document.xml.rels'
+ rel=E.fromstring(parts[relpath])
+ for r in list(rel):
+  if r.get('Id','').startswith('rIdNir'):
+   parts.pop('word/'+r.get('Target'),None);rel.remove(r)
+ parts[relpath]=E.tostring(rel,encoding='UTF-8',xml_declaration=True,standalone=True)
+ def prop(parent,tag,**attrs):
+  el=parent.find('w:'+tag,ns)
+  if el is None:el=E.SubElement(parent,'{'+W+'}'+tag)
+  el.attrib.clear()
+  for k,v in attrs.items():el.set('{'+W+'}'+k,str(v))
+  return el
+ table=x.find('.//w:tbl',ns);pr=table.find('w:tblPr',ns)
+ sect=x.find('.//w:sectPr',ns);page=sect.find('w:pgSz',ns);margins=sect.find('w:pgMar',ns)
+ width=int(page.get('{'+W+'}w'))-int(margins.get('{'+W+'}left'))-int(margins.get('{'+W+'}right'))
+ widths=[4000,3000,1055,width-8055]
+ prop(pr,'tblW',w=width,type='dxa');prop(pr,'tblInd',w=0,type='dxa');prop(pr,'tblLayout',type='fixed')
+ grid=table.find('w:tblGrid',ns)
+ for child in list(grid):grid.remove(child)
+ for w in widths:E.SubElement(grid,'{'+W+'}gridCol').set('{'+W+'}w',str(w))
+ cellmargins=prop(pr,'tblCellMar')
+ for side in ['top','bottom','left','right']:prop(cellmargins,side,w=80,type='dxa')
+ for index,row in enumerate(table.findall('w:tr',ns)):
+  rowpr=row.find('w:trPr',ns)
+  if rowpr is None:rowpr=E.Element('{'+W+'}trPr');row.insert(0,rowpr)
+  for child in list(rowpr):
+   if E.QName(child).localname in ['cantSplit','trHeight','tblHeader']:rowpr.remove(child)
+  prop(rowpr,'cantSplit',val=1)
+  if index<2:prop(rowpr,'tblHeader',val=1)
+  col=0
+  for cell in row.findall('w:tc',ns):
+   cp=cell.find('w:tcPr',ns);span=cp.find('w:gridSpan',ns)
+   count=int(span.get('{'+W+'}val')) if span is not None else 1
+   prop(cp,'tcW',w=sum(widths[col:col+count]),type='dxa');col+=count
+   for p in cell.findall('w:p',ns):
+    pp=p.find('w:pPr',ns)
+    if pp is None:pp=E.Element('{'+W+'}pPr');p.insert(0,pp)
+    for child in list(pp):
+     if E.QName(child).localname in ['ind','tabs','numPr']:pp.remove(child)
+    prop(pp,'ind',left=0,right=0,firstLine=0)
+    if count==4:
+     prop(pp,'jc',val='left');prop(pp,'keepNext',val=1)
+
 def patch(name,report):
  path=b/'Отчетность'/name
  with ZipFile(path) as z:parts={n:z.read(n) for n in z.namelist()}
@@ -64,6 +115,7 @@ def patch(name,report):
   table=body.find('w:tbl',ns)
   for p in body.findall('w:p',ns):
    if list(body).index(p)>list(body).index(table) and text(p).startswith('Руководитель '):setp(p,'Руководитель НИР _______________________________.')
+  assignment_layout(x,parts)
  parts['word/document.xml']=E.tostring(x,encoding='UTF-8',xml_declaration=True,standalone=True)
  with ZipFile(path,'w',ZIP_DEFLATED) as z:
   for n,data in parts.items():z.writestr(n,data)

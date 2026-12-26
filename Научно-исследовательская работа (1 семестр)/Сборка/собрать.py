@@ -112,15 +112,8 @@ def patch_form(src,dst,isreport):
     if pr is None:pr=E.Element('{'+W+'}pPr');el.insert(0,pr)
     E.SubElement(pr,'{'+W+'}keepNext')
   # The sixth slot is the unselected library alternative and intentionally has no QR.
- else:
-  rows=body.findall('w:tbl/w:tr',ns)
-  for rowidx,k in [(3,items[0]),(4,items[1]),(5,items[2]),(6,items[3]),(8,items[4]),(10,'Портфолио')]:
-   cells=rows[rowidx].findall('w:tc',ns);cells[0].append(paragraph_pic(k,3.4))
-   pr=rows[rowidx].find('w:trPr',ns)
-   if pr is None:pr=E.Element('{'+W+'}trPr');rows[rowidx].insert(0,pr)
-   E.SubElement(pr,'{'+W+'}cantSplit')
  rel=E.fromstring(parts['word/_rels/document.xml.rels'])
- for k in urls:
+ for k in (urls if isreport else []):
   name='nir-'+str(list(urls).index(k))+'.png'
   E.SubElement(rel,'{http://schemas.openxmlformats.org/package/2006/relationships}Relationship',Id='rIdNir'+k.replace('.','').replace('_',''),Type=R+'/image',Target='media/'+name)
   parts['word/media/'+name]=(QR/(k+'.png')).read_bytes()
