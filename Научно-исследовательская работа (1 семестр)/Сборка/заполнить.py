@@ -48,10 +48,11 @@ def patch(name,report):
    cs=row.findall('w:tc',ns)
    if len(cs)<4:continue
    label=text(cs[0])
-   plan=next((v for k,v in [('1.1.','16.12'),('1.2.','18.12'),('1.3.','19.12'),('1.4.','24.12'),('2.1. Создать электронный','25.12'),('Подготовить электронное','26.12')] if label.startswith(k)),None)
-   if plan:
+   dates=next(((plan,actual) for k,plan,actual in [('1.1.','16.12','20.12'),('1.2.','18.12','21.12'),('1.3.','19.12','22.12'),('1.4.','24.12','24.12'),('2.1. Создать электронный','25.12','25.12'),('Подготовить электронное','26.12','26.12')] if label.startswith(k)),None)
+   if dates:
+    plan,actual=dates
     setp(cs[2].find('w:p',ns),plan)
-    setp(cs[3].find('w:p',ns),'26.12')
+    setp(cs[3].find('w:p',ns),actual)
     for cell in cs[2:4]:
      para=cell.find('w:p',ns);pr=para.find('w:pPr',ns)
      if pr is None:pr=E.SubElement(para,'{'+W+'}pPr')
