@@ -121,4 +121,5 @@ def patch(name,report):
   for n,data in parts.items():z.writestr(n,data)
  print(name,'заполнен')
 patch('Отчет_с_QR.docx',True)
-patch('Задание_с_QR.docx',False)
+# Assignment source: https://docs.google.com/document/d/1Z5jQO3PiEv0yJ8owwwqrBlS-7CHMgocy-Nt5E_dYGsA/edit
+# Its DOCX and PDF are exported from Google Docs, preserving the original layout.

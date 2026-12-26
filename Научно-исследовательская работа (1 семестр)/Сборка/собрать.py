@@ -128,8 +128,9 @@ def patch_form(src,dst,isreport):
  print(dst.name,'изменены части:',changed)
  assert changed <= {'word/document.xml','word/_rels/document.xml.rels','[Content_Types].xml'}
 patch_form(BASE/'Материалы_курса/Шаблон_отчета.docx',OUT/'Отчет_с_QR.docx',True)
-patch_form(BASE/'Материалы_курса/Шаблон_задания.docx',OUT/'Задание_с_QR.docx',False)
-print('Созданы 5 работ DOCX, QR-коды и 2 формы на основе оригиналов')
+# The assignment is edited in the original Google Docs copy and exported there.
+# Do not overwrite its native export with a locally reconstructed form.
+print('Созданы 5 работ DOCX, QR-коды и отчет. Задание экспортируется из Google Docs.')
 
 import runpy
 runpy.run_path(str(Path(__file__).with_name("заполнить.py")))
